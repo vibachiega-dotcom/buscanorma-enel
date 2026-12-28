@@ -1,0 +1,768 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BuscaNorma Enel IA — Assistente de Normas Técnicas</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            enel: {
+              dark: '#003366',
+              blue: '#0077CC',
+              light: '#E6F2FB',
+              bg: '#F4F7FA',
+              accent: '#FF0F64',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #F4F7FA;
+      color: #1E293B;
+    }
+    /* Animação suave de entrada */
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.35s ease-out forwards;
+    }
+    /* Foco visível de alta acessibilidade */
+    *:focus-visible {
+      outline: 3px solid #0077CC;
+      outline-offset: 2px;
+    }
+    /* Estilo do loading */
+    @keyframes pulseDot {
+      0%, 80%, 100% { transform: scale(0.75); opacity: 0.4; }
+      40% { transform: scale(1); opacity: 1; }
+    }
+    .dot-1 { animation: pulseDot 1.2s infinite 0s; }
+    .dot-2 { animation: pulseDot 1.2s infinite 0.2s; }
+    .dot-3 { animation: pulseDot 1.2s infinite 0.4s; }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Cabeçalho Principal -->
+  <header class="bg-enel-dark text-white shadow-md">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 sm:py-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+      <div class="flex items-start sm:items-center gap-3.5">
+        <!-- Ícone / Logo acessível -->
+        <div class="w-12 h-12 rounded-xl bg-white/10 border border-white/20 flex items-center justify-center shrink-0" aria-hidden="true">
+          <svg class="w-7 h-7 text-sky-300" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 14.25v-2.625a3.375 3.375 0 00-3.375-3.375h-1.5A1.125 1.125 0 0113.5 7.125v-1.5a3.375 3.375 0 00-3.375-3.375H8.25m0 12.75h7.5m-7.5 3H12M10.5 2.25H5.625c-.621 0-1.125.504-1.125 1.125v17.25c0 .621.504 1.125 1.125 1.125h12.75c.621 0 1.125-.504 1.125-1.125V11.25a9 9 0 00-9-9z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight leading-tight flex items-center gap-2">
+            BuscaNorma Enel
+            <span class="text-xs font-bold uppercase tracking-wider bg-enel-blue text-white px-2 py-0.5 rounded-full">IA</span>
+          </h1>
+          <p class="text-sm sm:text-base text-slate-200 mt-1">
+            Encontre normas técnicas conversando com a IA — sempre apontando para o PDF oficial mais recente
+          </p>
+        </div>
+      </div>
+
+      <!-- Indicador discreto de status -->
+      <div class="inline-flex items-center gap-2 bg-white/10 border border-white/15 rounded-full px-3.5 py-1.5 text-xs text-sky-100 self-start sm:self-auto shrink-0">
+        <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true"></span>
+        <span>Última sincronização dos índices: hoje (demo com dados do portal RJ)</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Conteúdo Principal -->
+  <main class="flex-1 max-w-5xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8 space-y-6">
+
+    <!-- Painel de Busca em Linguagem Natural -->
+    <section aria-label="Área de busca inteligente" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-7">
+      <!-- Filtros Rápidos por Estado -->
+      <div class="flex flex-wrap items-center justify-between gap-3 mb-5">
+        <div class="flex flex-wrap items-center gap-2" role="group" aria-label="Filtrar por estado">
+          <span class="text-sm font-semibold text-slate-700 mr-1">Estado:</span>
+          <button
+            type="button"
+            data-state="Todos"
+            class="state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-enel-dark text-white shadow-sm cursor-pointer"
+            aria-pressed="true"
+          >
+            Todos
+          </button>
+          <button
+            type="button"
+            data-state="RJ"
+            class="state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            aria-pressed="false"
+          >
+            RJ
+          </button>
+          <button
+            type="button"
+            data-state="SP"
+            class="state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            aria-pressed="false"
+          >
+            SP
+          </button>
+          <button
+            type="button"
+            data-state="CE"
+            class="state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer"
+            aria-pressed="false"
+          >
+            CE
+          </button>
+        </div>
+        <span id="state-count-badge" class="text-xs font-medium text-slate-500">
+          8 normas indexadas
+        </span>
+      </div>
+
+      <!-- Barra de Busca Principal -->
+      <form id="search-form" class="flex flex-col sm:flex-row gap-3">
+        <label for="search-input" class="sr-only">Digite sua pergunta sobre normas técnicas da Enel</label>
+        <div class="relative flex-1">
+          <div class="absolute inset-y-0 left-0 pl-4 flex items-center pointer-events-none" aria-hidden="true">
+            <svg class="w-5 h-5 text-enel-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" />
+            </svg>
+          </div>
+          <input
+            id="search-input"
+            type="text"
+            placeholder="Ex.: Qual a norma de isolador com anodo de zinco ou revisadas em 2026?"
+            class="w-full pl-11 pr-4 py-4 text-base bg-slate-50 border border-slate-300 rounded-xl text-slate-900 placeholder:text-slate-500 focus:bg-white focus:border-enel-blue transition-colors"
+            autocomplete="off"
+          />
+        </div>
+        <button
+          id="submit-btn"
+          type="submit"
+          class="px-7 py-4 rounded-xl bg-enel-blue hover:bg-enel-dark text-white font-bold text-base shadow-sm transition-colors flex items-center justify-center gap-2 shrink-0 cursor-pointer disabled:opacity-60 disabled:cursor-not-allowed"
+        >
+          <span>Perguntar</span>
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 12L3.269 3.126A59.768 59.768 0 0121.485 12 59.77 59.77 0 013.27 20.876L5.999 12zm0 0h7.5" />
+          </svg>
+        </button>
+      </form>
+
+      <!-- Botões de Sugestões Rápidas -->
+      <div class="mt-4 flex flex-wrap items-center gap-2">
+        <span class="text-xs font-semibold text-slate-500 uppercase tracking-wide mr-1">Sugestões:</span>
+        <button type="button" class="suggestion-btn px-3.5 py-2 rounded-lg bg-enel-light text-enel-dark hover:bg-sky-100 border border-sky-200 text-sm font-medium transition-colors cursor-pointer">
+          Espaçador para rede compacta
+        </button>
+        <button type="button" class="suggestion-btn px-3.5 py-2 rounded-lg bg-enel-light text-enel-dark hover:bg-sky-100 border border-sky-200 text-sm font-medium transition-colors cursor-pointer">
+          Isolador com anodo de zinco
+        </button>
+        <button type="button" class="suggestion-btn px-3.5 py-2 rounded-lg bg-enel-light text-enel-dark hover:bg-sky-100 border border-sky-200 text-sm font-medium transition-colors cursor-pointer">
+          Protetor de para-raio
+        </button>
+        <button type="button" class="suggestion-btn px-3.5 py-2 rounded-lg bg-enel-light text-enel-dark hover:bg-sky-100 border border-sky-200 text-sm font-medium transition-colors cursor-pointer">
+          Normas revisadas em 2026
+        </button>
+      </div>
+    </section>
+
+    <!-- Área de Conversa / Respostas do Assistente -->
+    <section id="chat-area" aria-live="polite" aria-label="Respostas do assistente" class="space-y-5">
+      <!-- Estado inicial de boas-vindas -->
+      <div id="welcome-card" class="bg-white rounded-2xl border border-slate-200 p-6 sm:p-8 text-center">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-enel-light text-enel-blue flex items-center justify-center mb-4" aria-hidden="true">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09zM18.259 8.715L18 9.75l-.259-1.035a3.375 3.375 0 00-2.455-2.456L14.25 6l1.036-.259a3.375 3.375 0 002.455-2.456L18 2.25l.259 1.035a3.375 3.375 0 002.456 2.456L21.75 6l-1.035.259a3.375 3.375 0 00-2.456 2.456z" />
+          </svg>
+        </div>
+        <h2 class="text-xl font-bold text-enel-dark">Como posso ajudar hoje?</h2>
+        <p class="text-slate-600 mt-2 max-w-xl mx-auto text-sm sm:text-base">
+          Digite o que você precisa com suas próprias palavras ou clique em uma das sugestões acima. Eu encontro as normas correspondentes e levo você direto para o PDF oficial no site da Enel.
+        </p>
+      </div>
+    </section>
+
+    <!-- Seção Expansível: Catálogo Completo Indexado -->
+    <section aria-label="Catálogo completo indexado" class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <button
+        id="toggle-catalog-btn"
+        type="button"
+        aria-expanded="false"
+        aria-controls="catalog-content"
+        class="w-full px-5 sm:px-7 py-4 sm:py-5 flex items-center justify-between text-left hover:bg-slate-50 transition-colors cursor-pointer"
+      >
+        <div class="flex items-center gap-3">
+          <svg class="w-5 h-5 text-enel-dark" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M3.75 6.75h16.5M3.75 12h16.5m-16.5 5.25H12" />
+          </svg>
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-enel-dark">Ver catálogo indexado</h2>
+            <p class="text-xs sm:text-sm text-slate-500">Navegue pela lista completa de normas disponíveis nesta demonstração</p>
+          </div>
+        </div>
+        <svg id="catalog-chevron" class="w-6 h-6 text-slate-500 transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" />
+        </svg>
+      </button>
+
+      <div id="catalog-content" class="hidden border-t border-slate-200 p-5 sm:p-7 space-y-4">
+        <!-- Filtro instantâneo do catálogo -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="relative flex-1 max-w-md">
+            <label for="catalog-filter-input" class="sr-only">Filtrar catálogo</label>
+            <input
+              id="catalog-filter-input"
+              type="text"
+              placeholder="Filtrar por código, nome ou ano..."
+              class="w-full pl-4 pr-4 py-2.5 text-sm bg-slate-50 border border-slate-300 rounded-xl focus:bg-white focus:border-enel-blue transition-colors"
+            />
+          </div>
+          <span id="catalog-count" class="text-xs font-semibold text-slate-600">Mostrando 8 de 8 normas</span>
+        </div>
+
+        <!-- Lista de normas no catálogo -->
+        <div id="catalog-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <!-- Renderizado via JavaScript -->
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Rodapé -->
+  <footer class="mt-10 border-t border-slate-200 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-5 text-center text-xs sm:text-sm text-slate-500">
+      <p>
+        Protótipo demonstrativo. Os dados exibidos correspondem à categoria <strong>5.Isoladores</strong> do portal Enel RJ. Em produção, o arquivo JSON é atualizado automaticamente todos os dias via script Python sem armazenar PDFs.
+      </p>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * Base de dados real extraída do print do portal RJ da Enel.
+     * Em produção, este array será carregado dinamicamente de um arquivo JSON
+     * atualizado diariamente via script Python / GitHub Actions.
+     */
+    const NORMAS_DB = [
+      {
+        id: '1',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-23-2394-EDBR (PM-Br 551.04.0)',
+        descricao: 'Anel de Amarração para Isolador e Espaçador',
+        dataRevisao: '02/10/2023',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '2',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-2023-2419-EDBR (PM-Br 530.22)',
+        descricao: 'Espaçador para condutores concêntricos',
+        dataRevisao: '28/10/2024',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '3',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-2026-2590-EDBR (PM-Br 500.51.2)',
+        descricao: 'Isolador Suporte Maciço',
+        dataRevisao: '12/02/2026',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '4',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-2026-2601-EDBR (PM-Br 500.31.1)',
+        descricao: 'Isolador de Disco com Anodo de Zinco',
+        dataRevisao: '27/10/2026',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '5',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-21-2023-EDBR (PM-Br 780.04.1)',
+        descricao: 'Protetor de para-raio',
+        dataRevisao: '25/01/2022',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '6',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-21-2044-EDBR (PM-Br 780.06.2)',
+        descricao: 'Protetor de Estribo e Grampo de Linha Viva',
+        dataRevisao: '12/05/2025',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '7',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-21-2045-EDBR (PM-Br 550.02.1)',
+        descricao: 'Protetor de Bucha de Transformador de Distribuição',
+        dataRevisao: '24/01/2022',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      },
+      {
+        id: '8',
+        estado: 'RJ',
+        categoria: 'Especificação Técnica de Material – 5.Isoladores',
+        codigo: 'MAT-PMCB-EeA-22-2078-EDBR (PM-Br 530.01.3)',
+        descricao: 'Espaçadores para Rede Compacta',
+        dataRevisao: '04/03/2022',
+        portalUrl: 'https://www.eneldistribuicao.com.br/rj/NormasTecnicas.aspx'
+      }
+    ];
+
+    // Estado da aplicação
+    let selectedState = 'Todos';
+
+    // Elementos do DOM
+    const searchForm = document.getElementById('search-form');
+    const searchInput = document.getElementById('search-input');
+    const submitBtn = document.getElementById('submit-btn');
+    const chatArea = document.getElementById('chat-area');
+    const welcomeCard = document.getElementById('welcome-card');
+    const stateFilterBtns = document.querySelectorAll('.state-filter-btn');
+    const stateCountBadge = document.getElementById('state-count-badge');
+    const suggestionBtns = document.querySelectorAll('.suggestion-btn');
+    const toggleCatalogBtn = document.getElementById('toggle-catalog-btn');
+    const catalogContent = document.getElementById('catalog-content');
+    const catalogChevron = document.getElementById('catalog-chevron');
+    const catalogFilterInput = document.getElementById('catalog-filter-input');
+    const catalogList = document.getElementById('catalog-list');
+    const catalogCount = document.getElementById('catalog-count');
+
+    /**
+     * Normaliza texto removendo acentos, pontuação (pontos, hífens, barras)
+     * e convertendo para minúsculas para busca tolerante a erros.
+     */
+    function normalizeText(text) {
+      return (text || '')
+        .toLowerCase()
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .replace(/[.\-\/()]/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+    }
+
+    /**
+     * Retorna as normas filtradas pelo estado selecionado atualmente.
+     */
+    function getFilteredNormasByState() {
+      if (selectedState === 'Todos') return NORMAS_DB;
+      return NORMAS_DB.filter(item => item.estado === selectedState);
+    }
+
+    /**
+     * Atualiza a contagem no badge de estado.
+     */
+    function updateStateBadge() {
+      const count = getFilteredNormasByState().length;
+      stateCountBadge.textContent = count === 1
+        ? '1 norma indexada'
+        : `${count} normas indexadas`;
+    }
+
+    /**
+     * Cria o HTML de um card de documento estruturado e acessível.
+     */
+    function createNormaCardHTML(norma) {
+      return `
+        <article class="bg-white rounded-xl border border-slate-200 hover:border-enel-blue/60 shadow-sm hover:shadow-md transition-all p-5 flex flex-col justify-between gap-4">
+          <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-bold bg-enel-dark text-white">
+                ${norma.estado}
+              </span>
+              <span class="inline-flex items-center gap-1.5 text-xs font-semibold text-enel-dark bg-enel-light px-2.5 py-1 rounded-lg border border-sky-200">
+                <svg class="w-3.5 h-3.5 text-enel-blue" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" />
+                </svg>
+                Revisão: ${norma.dataRevisao}
+              </span>
+            </div>
+
+            <div>
+              <p class="text-xs font-semibold text-enel-blue break-words">${norma.codigo}</p>
+              <h3 class="text-base font-bold text-slate-900 mt-1 leading-snug">${norma.descricao}</h3>
+              <p class="text-xs text-slate-500 mt-1">${norma.categoria}</p>
+            </div>
+          </div>
+
+          <a
+            href="${norma.portalUrl}"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-lg bg-enel-blue hover:bg-enel-dark text-white text-sm font-semibold transition-colors"
+            aria-label="Abrir PDF Oficial de ${norma.descricao} no portal da Enel ${norma.estado}"
+          >
+            <span>Abrir PDF Oficial</span>
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25" />
+            </svg>
+          </a>
+        </article>
+      `;
+    }
+
+    /**
+     * Renderiza o catálogo expansível aplicando o filtro instantâneo.
+     */
+    function renderCatalog() {
+      const term = normalizeText(catalogFilterInput.value);
+      const baseList = getFilteredNormasByState();
+
+      const filtered = baseList.filter(norma => {
+        if (!term) return true;
+        const haystack = normalizeText(`${norma.codigo} ${norma.descricao} ${norma.categoria} ${norma.dataRevisao} ${norma.estado}`);
+        return term.split(' ').every(word => haystack.includes(word));
+      });
+
+      catalogCount.textContent = `Mostrando ${filtered.length} de ${baseList.length} normas`;
+
+      if (filtered.length === 0) {
+        catalogList.innerHTML = `
+          <div class="col-span-full py-8 text-center text-slate-500 text-sm bg-slate-50 rounded-xl border border-dashed border-slate-300">
+            Nenhuma norma encontrada para o filtro selecionado.
+          </div>
+        `;
+        return;
+      }
+
+      catalogList.innerHTML = filtered.map(createNormaCardHTML).join('');
+    }
+
+    /**
+     * Busca local inteligente (fallback) ignorando acentos, pontos e hífens.
+     */
+    function performLocalSearch(query, availableNormas) {
+      if (availableNormas.length === 0) {
+        return {
+          resposta: `Atualmente não há normas indexadas para o estado **${selectedState}** nesta demonstração (apenas dados do portal **RJ** estão carregados). Selecione "Todos" ou "RJ" para pesquisar.`,
+          idsEncontrados: []
+        };
+      }
+
+      const normQuery = normalizeText(query);
+      const stopWords = new Set([
+        'qual', 'quais', 'a', 'o', 'as', 'os', 'de', 'do', 'da', 'dos', 'das', 'para', 'por',
+        'com', 'em', 'na', 'no', 'nas', 'nos', 'um', 'uma', 'e', 'tem', 'existe', 'preciso',
+        'norma', 'normas', 'especificacao', 'tecnica', 'documento', 'pdf', 'quero', 'sobre', 'revisada', 'revisadas'
+      ]);
+
+      const tokens = normQuery
+        .split(' ')
+        .filter(w => w.length > 1 && !stopWords.has(w));
+
+      const matched = availableNormas.filter(norma => {
+        const haystack = normalizeText(`${norma.codigo} ${norma.descricao} ${norma.categoria} ${norma.dataRevisao} ${norma.estado}`);
+        if (tokens.length === 0) return haystack.includes(normQuery);
+        // Pontuação simples por palavra encontrada
+        return tokens.some(token => haystack.includes(token));
+      });
+
+      // Ordena por relevância (mais tokens correspondentes primeiro)
+      matched.sort((a, b) => {
+        const ha = normalizeText(`${a.codigo} ${a.descricao} ${a.categoria} ${a.dataRevisao}`);
+        const hb = normalizeText(`${b.codigo} ${b.descricao} ${b.categoria} ${b.dataRevisao}`);
+        const scoreA = tokens.filter(t => ha.includes(t)).length;
+        const scoreB = tokens.filter(t => hb.includes(t)).length;
+        return scoreB - scoreA;
+      });
+
+      if (matched.length === 0) {
+        return {
+          resposta: `Não encontrei nenhuma norma correspondente a "${query}" na base indexada (${selectedState}). Tente usar termos como "isolador", "espaçador", "protetor", "para-raio" ou o ano "2026".`,
+          idsEncontrados: []
+        };
+      }
+
+      const plural = matched.length === 1 ? 'norma correspondente' : 'normas correspondentes';
+      return {
+        resposta: `Encontrei ${matched.length} ${plural} à sua pesquisa. Abaixo estão os detalhes principais e o link direto para acessar o PDF oficial no portal da Enel:`,
+        idsEncontrados: matched.map(m => m.id)
+      };
+    }
+
+    /**
+     * Consulta a API do Gemini com Structured Output (JSON) para interpretar
+     * a pergunta em linguagem natural contra a base de normas.
+     */
+    async function askGeminiAPI(query, availableNormas) {
+      const apiKey = ""; // Preenchido automaticamente pelo ambiente em tempo de execução
+      const apiUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-3-flash-preview:generateContent?key=${apiKey}`;
+
+      const systemInstruction = `
+Você é o BuscaNorma Enel IA, um assistente especializado em localizar normas técnicas da Enel (SP, CE e RJ).
+Responda sempre em português do Brasil, de forma clara, objetiva e prestativa.
+Analise a pergunta do usuário e compare com a base de normas fornecida em JSON.
+Indique exatamente quais normas atendem ao pedido, explicando brevemente o motivo e destacando o código, estado e data de revisão.
+Se o usuário filtrar por um estado que não possui normas na lista fornecida, explique educadamente que nesta demonstração apenas normas do RJ estão carregadas.
+      `.trim();
+
+      const prompt = `
+Estado selecionado pelo usuário: ${selectedState}
+Pergunta do usuário: "${query}"
+
+Base de normas disponíveis (JSON):
+${JSON.stringify(availableNormas, null, 2)}
+
+Retorne um JSON com:
+- "resposta": texto curto e prestativo em português explicando quais normas foram encontradas e por quê.
+- "idsEncontrados": array de strings contendo os "id" exatos das normas relevantes ordenados por relevância.
+      `.trim();
+
+      const payload = {
+        contents: [{ parts: [{ text: prompt }] }],
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        generationConfig: {
+          responseMimeType: 'application/json',
+          responseSchema: {
+            type: 'OBJECT',
+            properties: {
+              resposta: { type: 'STRING' },
+              idsEncontrados: {
+                type: 'ARRAY',
+                items: { type: 'STRING' }
+              }
+            },
+            required: ['resposta', 'idsEncontrados']
+          }
+        }
+      };
+
+      const maxRetries = 2;
+      let delay = 800;
+
+      for (let attempt = 0; attempt <= maxRetries; attempt++) {
+        try {
+          const controller = new AbortController();
+          const timeoutId = setTimeout(() => controller.abort(), 10000);
+
+          const response = await fetch(apiUrl, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload),
+            signal: controller.signal
+          });
+
+          clearTimeout(timeoutId);
+
+          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+
+          const result = await response.json();
+          const rawText = result?.candidates?.[0]?.content?.parts?.[0]?.text;
+          if (!rawText) throw new Error('Resposta vazia da IA');
+
+          const parsed = JSON.parse(rawText);
+          if (typeof parsed.resposta === 'string' && Array.isArray(parsed.idsEncontrados)) {
+            return parsed;
+          }
+          throw new Error('Formato JSON inesperado');
+        } catch (err) {
+          if (attempt === maxRetries) {
+            throw err;
+          }
+          await new Promise(resolve => setTimeout(resolve, delay));
+          delay *= 2;
+        }
+      }
+    }
+
+    /**
+     * Formata negritos simples (**texto**) de forma segura para exibição.
+     */
+    function formatSafeText(text) {
+      const escaped = text
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;');
+      return escaped.replace(/\*\*(.*?)\*\*/g, '<strong class="font-semibold text-enel-dark">$1</strong>');
+    }
+
+    /**
+     * Processa o envio da pergunta do usuário e renderiza a interação no chat.
+     */
+    async function handleSearch(query) {
+      const trimmed = query.trim();
+      if (!trimmed) return;
+
+      // Remove o card de boas-vindas na primeira busca
+      if (welcomeCard && welcomeCard.parentNode) {
+        welcomeCard.remove();
+      }
+
+      // Bloqueia botão durante a busca
+      submitBtn.disabled = true;
+
+      // Cria o bloco da conversa (pergunta + indicador de carregamento)
+      const turnId = `turn-${Date.now()}`;
+      const turnElement = document.createElement('div');
+      turnElement.id = turnId;
+      turnElement.className = 'space-y-4 animate-fade-up';
+      turnElement.innerHTML = `
+        <!-- Pergunta do usuário -->
+        <div class="flex justify-end">
+          <div class="max-w-2xl bg-enel-dark text-white px-5 py-3.5 rounded-2xl rounded-tr-sm shadow-sm text-sm sm:text-base">
+            <span class="sr-only">Sua pergunta:</span>
+            ${formatSafeText(trimmed)}
+          </div>
+        </div>
+
+        <!-- Resposta da IA (estado carregando) -->
+        <div id="${turnId}-ai" class="flex items-start gap-3">
+          <div class="w-9 h-9 rounded-xl bg-enel-blue text-white flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <div class="flex-1 bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-5 shadow-sm">
+            <div class="flex items-center gap-2 text-slate-600 text-sm">
+              <span>Analisando normas técnicas</span>
+              <span class="inline-flex gap-1" aria-hidden="true">
+                <span class="w-1.5 h-1.5 rounded-full bg-enel-blue dot-1"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-enel-blue dot-2"></span>
+                <span class="w-1.5 h-1.5 rounded-full bg-enel-blue dot-3"></span>
+              </span>
+            </div>
+          </div>
+        </div>
+      `;
+
+      // Adiciona no topo da área de respostas para leitura imediata
+      chatArea.prepend(turnElement);
+
+      const availableNormas = getFilteredNormasByState();
+      let result;
+      let usedFallback = false;
+
+      if (availableNormas.length === 0) {
+        result = performLocalSearch(trimmed, availableNormas);
+      } else {
+        try {
+          result = await askGeminiAPI(trimmed, availableNormas);
+        } catch (err) {
+          usedFallback = true;
+          result = performLocalSearch(trimmed, availableNormas);
+        }
+      }
+
+      const foundNormas = (result.idsEncontrados || [])
+        .map(id => NORMAS_DB.find(n => n.id === String(id)))
+        .filter(Boolean);
+
+      const aiContainer = document.getElementById(`${turnId}-ai`);
+      if (aiContainer) {
+        aiContainer.innerHTML = `
+          <div class="w-9 h-9 rounded-xl bg-enel-blue text-white flex items-center justify-center shrink-0 mt-0.5" aria-hidden="true">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M9.813 15.904L9 18.75l-.813-2.846a4.5 4.5 0 00-3.09-3.09L2.25 12l2.846-.813a4.5 4.5 0 003.09-3.09L9 5.25l.813 2.846a4.5 4.5 0 003.09 3.09L15.75 12l-2.846.813a4.5 4.5 0 00-3.09 3.09z" />
+            </svg>
+          </div>
+          <div class="flex-1 space-y-4 min-w-0">
+            <div class="bg-white border border-slate-200 rounded-2xl rounded-tl-sm p-5 shadow-sm">
+              <p class="text-slate-800 text-sm sm:text-base leading-relaxed">${formatSafeText(result.resposta)}</p>
+              ${usedFallback ? `
+                <p class="text-xs text-slate-400 mt-3 flex items-center gap-1.5">
+                  <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M11.25 11.25l.041-.02a.75.75 0 011.063.852l-.708 2.836a.75.75 0 001.063.853l.041-.021M21 12a9 9 0 11-18 0 9 9 0 0118 0zm-9-3.75h.008v.008H12V8.25z" />
+                  </svg>
+                  Resultado obtido via busca local inteligente (modo rápido).
+                </p>
+              ` : ''}
+            </div>
+
+            ${foundNormas.length > 0 ? `
+              <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                ${foundNormas.map(createNormaCardHTML).join('')}
+              </div>
+            ` : ''}
+          </div>
+        `;
+      }
+
+      submitBtn.disabled = false;
+      searchInput.value = '';
+    }
+
+    // Event Listeners: Formulário de busca
+    searchForm.addEventListener('submit', event => {
+      event.preventDefault();
+      handleSearch(searchInput.value);
+    });
+
+    // Event Listeners: Botões de sugestões rápidas
+    suggestionBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        const text = btn.textContent.trim();
+        searchInput.value = text;
+        handleSearch(text);
+      });
+    });
+
+    // Event Listeners: Filtros por estado
+    stateFilterBtns.forEach(btn => {
+      btn.addEventListener('click', () => {
+        selectedState = btn.getAttribute('data-state');
+        stateFilterBtns.forEach(b => {
+          const isActive = b === btn;
+          b.setAttribute('aria-pressed', String(isActive));
+          if (isActive) {
+            b.className = 'state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-enel-dark text-white shadow-sm cursor-pointer';
+          } else {
+            b.className = 'state-filter-btn px-4 py-2 rounded-full text-sm font-semibold transition-all bg-slate-100 text-slate-700 hover:bg-slate-200 cursor-pointer';
+          }
+        });
+        updateStateBadge();
+        renderCatalog();
+      });
+    });
+
+    // Event Listener: Expandir/Recolher catálogo
+    toggleCatalogBtn.addEventListener('click', () => {
+      const isExpanded = toggleCatalogBtn.getAttribute('aria-expanded') === 'true';
+      toggleCatalogBtn.setAttribute('aria-expanded', String(!isExpanded));
+      catalogContent.classList.toggle('hidden');
+      catalogChevron.classList.toggle('rotate-180');
+    });
+
+    // Event Listener: Filtro instantâneo no catálogo
+    catalogFilterInput.addEventListener('input', renderCatalog);
+
+    // Inicialização
+    updateStateBadge();
+    renderCatalog();
+  </script>
+</body>
+</html>
