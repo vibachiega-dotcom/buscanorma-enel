@@ -1,6 +1,6 @@
 {
-  "atualizado_em": "28/12/2026 18:31",
-  "total": 2581,
+  "atualizado_em": "29/12/2026 09:43",
+  "total": 2582,
   "normas": [
     {
       "estado": "SP",
@@ -777,6 +777,14 @@
       "descricao": "Download",
       "revisao": "",
       "url": "https://www.eneldistribuicao.com.br/ce/documentos/GSTQ004_01_Power%20Quality%20Management%20System_Human%20Machine%20Interface.pdf"
+    },
+    {
+      "estado": "SP",
+      "categoria": "Normas Técnicas",
+      "codigo": "",
+      "descricao": "Download",
+      "revisao": "",
+      "url": "https://www.eneldistribuicao.com.br/ce/documentos/GSTQ005_01_Power%20Quality%20Management%20System%20%E2%80%93%20Batch%20Data%20Processing.pdf"
     },
     {
       "estado": "SP",
